@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 SERIF = "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
 EMOJI = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 
-GOOD, GOOD_SOFT = (114, 227, 147), (198, 243, 214)   # ekran görüntüsündeki görünen yeşiller
+GOOD, GOOD_SOFT = (0x35, 0xE5, 0x8B), (0xB9, 0xF5, 0xD4)   # index.html: --good / --good-soft
 HUB, FACE_RING, LETTER = (245, 215, 110), (120, 145, 132), (168, 194, 179)
 SS = 3
 
@@ -56,7 +56,8 @@ def render(S, k, with_bg):
     ImageDraw.Draw(m).ellipse([c - 155 * K, c - 155 * K, c + 155 * K, c + 155 * K], fill=255)
     img.paste(face, (0, 0), m)
     d = ImageDraw.Draw(img)
-    d.ellipse([c - 157.5 * K, c - 157.5 * K, c + 157.5 * K, c + 157.5 * K], outline=FACE_RING, width=int(5 * K))
+    ring = 3  # uygulamada 5; simgede daha ince
+    d.ellipse([c - 156.5 * K, c - 156.5 * K, c + 156.5 * K, c + 156.5 * K], outline=FACE_RING, width=int(ring * K))
 
     # harfler (ekran görüntüsündeki yön: telefon 151.7°, iğne yukarıda)
     u = 151.7
@@ -93,6 +94,6 @@ def render(S, k, with_bg):
 if __name__ == "__main__":
     o = pathlib.Path(__file__).resolve().parent.parent / "assets/icon"
     o.mkdir(parents=True, exist_ok=True)
-    render(1024, 2.95, True).convert("RGB").save(o / "icon.png")        # eski simge: tam büyük
-    render(1024, 2.2, False).save(o / "icon_foreground.png")           # adaptif ön plan (güvenli bölge)
+    render(1024, 3.05, True).convert("RGB").save(o / "icon.png")        # eski simge: tam büyük
+    render(1024, 2.45, False).save(o / "icon_foreground.png")           # adaptif ön plan (güvenli bölge)
     print("ok")
