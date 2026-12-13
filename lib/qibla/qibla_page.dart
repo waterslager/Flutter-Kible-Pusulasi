@@ -124,6 +124,7 @@ class _QiblaPageState extends State<QiblaPage>
                             fontSize: vw(0.074, 22, 31),
                             height: 1.15,
                             fontWeight: FontWeight.w700,
+                            color: QiblaPalette.title,
                             letterSpacing: .2,
                           ),
                         ),
@@ -170,7 +171,7 @@ class _QiblaPageState extends State<QiblaPage>
             child: Text(
               '⚠ Pusula kalibrasyonu düşük. Telefonu havada 8 çizerek kalibre edin.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, height: 1.35, color: Color(0xFFF0C96B)),
+              style: TextStyle(fontSize: 12, height: 1.35, color: Color(0xFFF0C96B)),
             ),
           ),
         if (c.phase != QiblaPhase.running) _startButton(c),
@@ -197,13 +198,13 @@ class _QiblaPageState extends State<QiblaPage>
         const Text(
           'En iyi sonuç için telefonu yatay ve düz tutun. Metal eşyalardan ve manyetik alanlardan uzak durun.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11, height: 1.4, color: Color(0xFF7B9286)),
+          style: TextStyle(fontSize: 9.5, height: 1.4, color: Color(0xFF7B9286)),
         ),
         const SizedBox(height: 5),
         const Text(
           'İpucu: Telefonu havada 8 çizerek kalibre edin.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11, height: 1.4, color: Color(0xFF93AB9E)),
+          style: TextStyle(fontSize: 9.5, height: 1.4, color: Color(0xFF93AB9E)),
         ),
       ],
     );
@@ -372,13 +373,15 @@ class _QiblaPageState extends State<QiblaPage>
             textAlign: TextAlign.center,
           ),
           Text.rich(
-            TextSpan(style: base, children: [
-              const TextSpan(text: 'Kıble açısı: '),
-              TextSpan(
-                text: c.qibla != null ? '${c.qibla!.toStringAsFixed(1)}°' : '--°',
-                style: bold,
-              ),
-            ]),
+            TextSpan(
+                style: base.copyWith(color: QiblaPalette.target),
+                children: [
+                  const TextSpan(text: 'Kıble açısı: '),
+                  TextSpan(
+                    text: c.qibla != null ? '${c.qibla!.toStringAsFixed(1)}°' : '--°',
+                    style: bold.copyWith(color: QiblaPalette.target),
+                  ),
+                ]),
             textAlign: TextAlign.center,
           ),
         ],
