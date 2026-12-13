@@ -1,1 +1,50 @@
+name: APK olustur
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Android platform dosyalarini olustur
+        run: |
+          flutter create . --platforms=android --org com.kible --project-name pusulasi
+          rm -f test/widget_test.dart
+
+      - name: Android projesini uyarla (izinler, dikey kilit, ad)
+        run: python3 tool/patch_android.py
+
+      - name: Paketleri kur
+        run: flutter pub get
+
+      - name: Uygulama simgesini olustur
+        run: dart run flutter_launcher_icons
+
+      - name: Analiz
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Testler
+        run: flutter test
+
+      - name: APK derle
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kible-pusulasi-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
