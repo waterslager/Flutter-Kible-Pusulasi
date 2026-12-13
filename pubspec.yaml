@@ -1,0 +1,45 @@
+name: pusulasi
+description: Kıble Pusulası
+publish_to: "none"
+version: 1.1.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_compass: ^0.8.1      # pusula yönü (Android + iOS)
+  geolocator: ^13.0.2          # konum (ana projede kendi konumunuz varsa kaldırılabilir)
+  sensors_plus: ^6.1.1         # telefonun yatay/dik olduğunu anlamak için ivmeölçer
+  wakelock_plus: ^1.2.8        # pusula açıkken ekran kapanmasın
+  shared_preferences: ^2.3.3   # titreşim tercihi
+  vibration: ">=2.0.0 <4.0.0"  # titreşim
+  true_compass: ">=0.0.1 <1.0.0" # yalnızca manyetik sapma (WMM2025, saf Dart)
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.3
+  flutter_test:
+    sdk: flutter
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#101c18"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  min_sdk_android: 21
+
+flutter:
+  uses-material-design: true
+  # Orijinal uygulamadaki Times ölçülerinde yazı tipi için (isteğe bağlı):
+  # assets/fonts/ klasörüne LiberationSerif-Regular.ttf ve LiberationSerif-Bold.ttf koyup aşağıyı açın,
+  # sonra lib/qibla/qibla_config.dart içinde fontFamily'yi 'KibleSerif' yapın.
+  # fonts:
+  #   - family: KibleSerif
+  #     fonts:
+  #       - asset: assets/fonts/LiberationSerif-Regular.ttf
+  #       - asset: assets/fonts/LiberationSerif-Bold.ttf
+  #         weight: 700
