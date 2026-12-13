@@ -39,7 +39,9 @@ class QiblaPalette {
   static const Color badText = Color(0xFFFF7D6E);
   static const Color idle = Color(0xFF7F948A);
   static const Color idleText = Color(0xFFC9D8CF);
-  static const Color needleLight = Color(0xFFD5E2DA);
+  static const Color needleLight = Color(0xFF9CCBFF); // ibrenin diğer (Kâbe'siz) yarısı: açık mavi
+  static const Color title = Color(0xFF8FCBFF); // başlık: açık mavi
+  static const Color target = Color(0xFF35E58B); // 'Kıble açısı' satırı
 
   static Color main(QiblaVisualState s) => switch (s) {
         QiblaVisualState.ok => good,
