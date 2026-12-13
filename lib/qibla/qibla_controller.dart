@@ -124,9 +124,6 @@ class QiblaController extends ChangeNotifier {
     _setStatus('İzinler ve konum bekleniyor…');
     notifyListeners();
 
-    // Dokunuşla birlikte kısa bir "tık" (yalnızca titreşim açıksa).
-    if (_vibrationEnabled) QiblaHaptics.vibrate(40);
-
     try {
       final loc = await _locationProvider();
       _qibla = QiblaMath.bearing(loc.lat, loc.lon);
