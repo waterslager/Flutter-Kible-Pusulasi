@@ -10,9 +10,11 @@ import 'qibla_haptics.dart';
 /// Kalibrasyon yardımcısı (alttan açılan pencere).
 ///
 /// Not: Telefonun manyetometresini kalibre eden şey 8 çizme HAREKETİDİR; Android bunu
-/// sensör katmanında kendisi yapar. Bu pencere hareketin yeterli olup olmadığını ölçer:
-/// telefon uzayda farklı yönlere döndükçe ilerleme dolar, her yeni yönde hafif bir "tık"
-/// titreşimi verir ve alan şiddetini canlı gösterir.
+/// sensör katmanında kendisi yapar. Bu pencere şunu ölçer:
+///  • Hareket: manyetik alan vektörünün telefona göre toplam dönüşü (derece). Her 60°'de
+///    hafif bir "tık" titreşimi verilir; 540° dolunca hareket yeterlidir (birkaç saniye).
+///  • Kalite: iyi kalibre bir sensörde alan ŞİDDETİ telefon dönerken de sabit kalır.
+///    Son ~2,5 sn'deki şiddet dalgalanması (değişim katsayısı) %15'in altındaysa "kararlı".
 Future<void> showQiblaCalibration(BuildContext context, {required bool vibration}) {
   return showModalBottomSheet<void>(
     context: context,
@@ -35,14 +37,22 @@ class _CalibrationSheet extends StatefulWidget {
 
 class _CalibrationSheetState extends State<_CalibrationSheet>
     with SingleTickerProviderStateMixin {
-  static const int _az = 12; // yatay dilim sayısı (30°)
-  static const int _needed = 16; // tamamlanma için gereken farklı yön sayısı
+  static const double _needDeg = 540; // gereken toplam dönüş
+  static const double _maxDeg = 1080; // bu kadar döndüyse alan dalgalı olsa da bitir
+  static const double _tickDeg = 60; // her 60°'de bir "tık"
+  static const int _window = 40; // kalite penceresi (örnek sayısı)
+  static const double _stableCv = 0.15; // şiddet dalgalanma eşiği
 
   late final AnimationController _anim;
   StreamSubscription<MagnetometerEvent>? _sub;
-  final Set<int> _bins = {};
-  double _field = 0; // µT
+  final List<double> _mags = [];
+  double _rot = 0; // toplam dönüş (derece)
+  int _ticks = 0;
+  double _field = 0; // µT (yumuşatılmış)
+  double _cv = 1; // son pencere şiddet dalgalanması
+  double? _px, _py, _pz; // önceki birim vektör
   bool _done = false;
+  bool _doneUnstable = false;
 
   @override
   void initState() {
@@ -56,29 +66,48 @@ class _CalibrationSheetState extends State<_CalibrationSheet>
   }
 
   void _onMag(MagnetometerEvent e) {
+    if (_done) return;
     final m = math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z);
-    if (m < 1 || _done) return;
+    if (m < 1 || m.isNaN) return;
     _field = _field == 0 ? m : _field * 0.85 + m * 0.15;
 
-    final nx = e.x / m, ny = e.y / m, nz = e.z / m;
-    var az = math.atan2(ny, nx) * 180 / math.pi; // -180..180
-    if (az < 0) az += 360;
-    final a = (az / (360 / _az)).floor().clamp(0, _az - 1);
-    final b = nz < -0.33 ? 0 : (nz > 0.33 ? 2 : 1); // 3 dikey bant
-    final key = b * _az + a;
-
-    var changed = false;
-    if (_bins.add(key)) {
-      changed = true;
-      if (widget.vibration) QiblaHaptics.vibrate(12); // hafif "tık"
-      if (_bins.length >= _needed) {
-        _done = true;
-        if (widget.vibration) QiblaHaptics.vibrate(140);
+    // Alan şiddeti dalgalanması (kalite)
+    _mags.add(m);
+    if (_mags.length > _window) _mags.removeAt(0);
+    if (_mags.length >= 15) {
+      final mean = _mags.reduce((a, b) => a + b) / _mags.length;
+      var v = 0.0;
+      for (final x in _mags) {
+        v += (x - mean) * (x - mean);
       }
+      _cv = math.sqrt(v / _mags.length) / mean;
     }
-    if (changed || _bins.length < _needed) {
-      if (mounted) setState(() {});
+
+    // Hareket: ardışık birim vektörler arasındaki açı toplanır
+    final nx = e.x / m, ny = e.y / m, nz = e.z / m;
+    if (_px != null) {
+      final dot = (nx * _px! + ny * _py! + nz * _pz!).clamp(-1.0, 1.0);
+      final deg = math.acos(dot) * 180 / math.pi;
+      if (deg > 0.8 && deg < 60) _rot += deg; // gürültü ve sıçramaları ele
     }
+    _px = nx;
+    _py = ny;
+    _pz = nz;
+
+    final t = (_rot / _tickDeg).floor();
+    if (t > _ticks) {
+      _ticks = t;
+      if (widget.vibration && !_done) QiblaHaptics.vibrate(12); // hafif "tık"
+    }
+
+    final enough = _rot >= _needDeg;
+    final stable = _mags.length >= 15 && _cv < _stableCv;
+    if ((enough && stable) || _rot >= _maxDeg) {
+      _done = true;
+      _doneUnstable = !stable;
+      if (widget.vibration) QiblaHaptics.vibrate(140);
+    }
+    if (mounted) setState(() {});
   }
 
   @override
@@ -90,8 +119,26 @@ class _CalibrationSheetState extends State<_CalibrationSheet>
 
   @override
   Widget build(BuildContext context) {
-    final progress = (_bins.length / _needed).clamp(0.0, 1.0);
+    final progress = (_rot / _needDeg).clamp(0.0, 1.0);
     final fieldOk = _field >= 25 && _field <= 65;
+    final stable = _mags.length >= 15 && _cv < _stableCv;
+    final String message;
+    final Color messageColor;
+    if (_done && !_doneUnstable) {
+      message = 'Kalibrasyon tamam! Pusulanız hazır.';
+      messageColor = QiblaPalette.good;
+    } else if (_done) {
+      message =
+          'Hareket tamamlandı ama alan dalgalı. Metal/mıknatıstan uzakta tekrar deneyin.';
+      messageColor = const Color(0xFFF0C96B);
+    } else if (progress >= 1 && !stable) {
+      message = 'Hareket yeterli; alanın oturması için yavaşça devam edin…';
+      messageColor = QiblaPalette.textSoft;
+    } else {
+      message =
+          'Telefonu havada yatay bir 8 çizer gibi, bileğinizi çevirerek hareket ettirin.';
+      messageColor = QiblaPalette.textSoft;
+    }
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
@@ -117,21 +164,16 @@ class _CalibrationSheetState extends State<_CalibrationSheet>
                 width: double.infinity,
                 child: AnimatedBuilder(
                   animation: _anim,
-                  builder: (_, __) =>
-                      CustomPaint(painter: _EightPainter(_anim.value, _done)),
+                  builder: (_, __) => CustomPaint(
+                    painter: _EightPainter(_anim.value, _done && !_doneUnstable),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
               Text(
-                _done
-                    ? 'Kalibrasyon tamam! Pusulanız hazır.'
-                    : 'Telefonu havada yatay bir 8 çizer gibi, bileğinizi çevirerek hareket ettirin.',
+                message,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.4,
-                  color: _done ? QiblaPalette.good : QiblaPalette.textSoft,
-                ),
+                style: TextStyle(fontSize: 15, height: 1.4, color: messageColor),
               ),
               const SizedBox(height: 14),
               ClipRRect(
@@ -141,15 +183,16 @@ class _CalibrationSheetState extends State<_CalibrationSheet>
                   minHeight: 10,
                   backgroundColor: const Color(0xFF16305A),
                   valueColor: AlwaysStoppedAnimation(
-                      _done ? QiblaPalette.good : QiblaPalette.letter),
+                      _done && !_doneUnstable ? QiblaPalette.good : QiblaPalette.letter),
                 ),
               ),
               const SizedBox(height: 10),
               Text(
                 _field == 0
                     ? 'Manyetometre okunuyor…'
-                    : 'Alan şiddeti: ${_field.toStringAsFixed(0)} µT'
-                        '${fieldOk ? '  (normal)' : '  (olağan dışı — mıknatıs/metalden uzaklaşın)'}',
+                    : 'Alan: ${_field.toStringAsFixed(0)} µT'
+                        '${fieldOk ? '' : '  (olağan dışı)'}'
+                        '   •   ${_mags.length < 15 ? 'ölçülüyor…' : (stable ? 'kararlı ✓' : 'dalgalı')}',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12.5,
@@ -162,7 +205,9 @@ class _CalibrationSheetState extends State<_CalibrationSheet>
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).maybePop(),
                   style: FilledButton.styleFrom(
-                    backgroundColor: _done ? QiblaPalette.good : QiblaPalette.cardBorder,
+                    backgroundColor: _done && !_doneUnstable
+                        ? QiblaPalette.good
+                        : QiblaPalette.cardBorder,
                     foregroundColor: QiblaPalette.bg,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
