@@ -14,8 +14,8 @@ void main() {
   });
 
   test('filtre 359→1 geçişinde sıçramaz', () {
-    final f = HeadingFilter()..feed(359);
-    f.feed(1);
+    final f = HeadingFilter()..feed(359, 0);
+    f.feed(1, 20);
     expect(QiblaMath.angleDiff(f.value!, 359).abs(), lessThan(3));
   });
 }
