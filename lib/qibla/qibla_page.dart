@@ -99,7 +99,7 @@ class _QiblaPageState extends State<QiblaPage>
           gradient: RadialGradient(
             center: Alignment(0, -0.16),
             radius: 0.95,
-            colors: [Color(0xFF1C3529), QiblaPalette.bg],
+            colors: [QiblaPalette.bgCenter, QiblaPalette.bg],
           ),
         ),
         child: SafeArea(
@@ -198,7 +198,7 @@ class _QiblaPageState extends State<QiblaPage>
                 fontSize: 15,
                 color: c.statusIsError
                     ? const Color(0xFFFF8F82)
-                    : const Color(0xFFB5C9BC),
+                    : QiblaPalette.textSoft,
               ),
             ),
           ),
@@ -207,13 +207,13 @@ class _QiblaPageState extends State<QiblaPage>
         const Text(
           'En iyi sonuç için telefonu yatay ve düz tutun. Metal eşyalardan ve manyetik alanlardan uzak durun.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 9.5, height: 1.4, color: Color(0xFF7B9286)),
+          style: TextStyle(fontSize: 9.5, height: 1.4, color: QiblaPalette.noteDim),
         ),
         const SizedBox(height: 5),
         const Text(
           'İpucu: Telefonu havada 8 çizerek kalibre edin.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 9.5, height: 1.4, color: Color(0xFF93AB9E)),
+          style: TextStyle(fontSize: 9.5, height: 1.4, color: QiblaPalette.noteDim2),
         ),
       ],
     );
@@ -282,7 +282,7 @@ class _QiblaPageState extends State<QiblaPage>
                     fontSize: fs,
                     height: 1.1,
                     fontWeight: FontWeight.w700,
-                    color: ok ? QiblaPalette.good : const Color(0xFFEEF5F0),
+                    color: textColor, // kırmızı (sola/sağa dön) veya yeşil
                   ),
                 ),
               ),
@@ -358,15 +358,16 @@ class _QiblaPageState extends State<QiblaPage>
       QiblaVisualState.bad => QiblaPalette.badText,
       QiblaVisualState.idle => Colors.white,
     };
-    final base = TextStyle(fontSize: size, height: 1.8, color: Colors.white);
+    final base =
+        TextStyle(fontSize: size, height: 1.8, color: QiblaPalette.labelLight);
     final bold = base.copyWith(fontWeight: FontWeight.w700);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: QiblaPalette.good.withValues(alpha: .09),
-        border: Border.all(color: QiblaPalette.good.withValues(alpha: .38)),
+        color: QiblaPalette.cardFill.withValues(alpha: .75),
+        border: Border.all(color: QiblaPalette.cardBorder.withValues(alpha: .7)),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Column(
@@ -413,15 +414,15 @@ class _QiblaPageState extends State<QiblaPage>
               child: Checkbox(
                 value: c.vibrationEnabled,
                 onChanged: (v) => c.setVibrationEnabled(v ?? false),
-                activeColor: const Color(0xFF35E58B),
-                checkColor: const Color(0xFF07150E),
-                side: const BorderSide(color: Color(0xFF7F948A), width: 1.6),
+                activeColor: QiblaPalette.good,
+                checkColor: QiblaPalette.bg,
+                side: const BorderSide(color: QiblaPalette.idle, width: 1.6),
               ),
             ),
             const SizedBox(width: 7),
             const Text(
               'Titreşim',
-              style: TextStyle(fontSize: 16, color: Color(0xFFB5C9BC)),
+              style: TextStyle(fontSize: 16, color: QiblaPalette.textSoft),
             ),
           ],
         ),

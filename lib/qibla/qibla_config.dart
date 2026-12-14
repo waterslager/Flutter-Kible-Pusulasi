@@ -34,16 +34,27 @@ enum QiblaVisualState { idle, ok, bad }
 class QiblaPalette {
   QiblaPalette._();
 
-  static const Color bg = Color(0xFF101C18);
-  static const Color good = Color(0xFF35E58B);
-  static const Color goodSoft = Color(0xFFB9F5D4);
-  static const Color bad = Color(0xFFE74C3C);
-  static const Color badText = Color(0xFFFF7D6E);
-  static const Color idle = Color(0xFF7F948A);
-  static const Color idleText = Color(0xFFC9D8CF);
-  static const Color needleLight = Color(0xFF9CCBFF); // ibrenin diğer (Kâbe'siz) yarısı: açık mavi
+  // Uygulama zemini: çok koyu lacivert
+  static const Color bg = Color(0xFF070F1D);
+  static const Color bgCenter = Color(0xFF0F2342);
+
+  static const Color good = Color(0xFF3FFB8E); // iğnenin yeşili (kıble yönünde)
+  static const Color bad = Color(0xFFF2503F); // iğnenin kırmızısı
+  static const Color badText = Color(0xFFFF5C4D); // "Sola/Sağa dön" ve sapma yazıları
+  static const Color idle = Color(0xFF7F9BB8);
+  static const Color idleText = Color(0xFFD3E4F7);
+  static const Color needleIce = Color(0xFFBFE6FF); // iğnenin alt yarısı: buz mavisi
+  static const Color letter = Color(0xFF4DB4FF); // E / S / W harfleri
   static const Color title = Color(0xFF8FCBFF); // başlık: açık mavi
-  static const Color target = Color(0xFF35E58B); // 'Kıble açısı' satırı
+  static const Color target = Color(0xFF3FFB8E); // 'Kıble açısı' satırı
+
+  // Arayüz yazı/çizgi tonları (lacivert zemine göre)
+  static const Color labelLight = Color(0xFFD6E6FA); // "Telefon yönü:" etiketi
+  static const Color textSoft = Color(0xFFA9C0DB);
+  static const Color noteDim = Color(0xFF6F89A8);
+  static const Color noteDim2 = Color(0xFF8AA3C2);
+  static const Color cardFill = Color(0xFF0F2744);
+  static const Color cardBorder = Color(0xFF2E5C94);
 
   static Color main(QiblaVisualState s) => switch (s) {
         QiblaVisualState.ok => good,
@@ -57,6 +68,6 @@ class QiblaPalette {
         QiblaVisualState.idle => idleText,
       };
 
-  static Color soft(QiblaVisualState s) =>
-      s == QiblaVisualState.ok ? goodSoft : needleLight;
+  /// İğnenin Kâbe'siz (alt) yarısı her durumda buz mavisi.
+  static Color soft(QiblaVisualState s) => needleIce;
 }
