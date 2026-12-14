@@ -49,7 +49,7 @@ class QiblaPalette {
   static const Color target = Color(0xFF3FFB8E); // 'Kıble açısı' satırı
 
   // Arayüz yazı/çizgi tonları (lacivert zemine göre)
-  static const Color labelLight = Color(0xFFD6E6FA); // "Telefon yönü:" etiketi
+  static const Color phoneLabel = Color(0xFF7CC4FF); // "Telefon yönü:" yazısı (gök mavisi)
   static const Color textSoft = Color(0xFFA9C0DB);
   static const Color noteDim = Color(0xFF6F89A8);
   static const Color noteDim2 = Color(0xFF8AA3C2);

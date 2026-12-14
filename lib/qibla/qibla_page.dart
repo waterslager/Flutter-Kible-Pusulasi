@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'qibla_calibration.dart';
 import 'qibla_config.dart';
 import 'qibla_controller.dart';
 import 'qibla_painter.dart';
@@ -183,11 +184,27 @@ class _QiblaPageState extends State<QiblaPage>
               style: TextStyle(fontSize: 12, height: 1.35, color: Color(0xFFF0C96B)),
             ),
           ),
+        if (c.fieldWarning)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              '⚠ Güçlü manyetik alan algılandı. Metal eşya, kılıf mıknatısı veya hoparlörden uzaklaşın.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, height: 1.35, color: Color(0xFFF0C96B)),
+            ),
+          ),
         if (c.phase != QiblaPhase.running) _startButton(c),
         const SizedBox(height: 16),
         _infoCard(c, st, infoSize),
         const SizedBox(height: 10),
         _vibrationRow(c),
+        TextButton.icon(
+          onPressed: () =>
+              showQiblaCalibration(context, vibration: c.vibrationEnabled),
+          icon: const Icon(Icons.explore_outlined, size: 18),
+          label: const Text('Pusulayı kalibre et'),
+          style: TextButton.styleFrom(foregroundColor: QiblaPalette.title),
+        ),
         if (c.status.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -356,10 +373,10 @@ class _QiblaPageState extends State<QiblaPage>
     final headingColor = switch (st) {
       QiblaVisualState.ok => QiblaPalette.good,
       QiblaVisualState.bad => QiblaPalette.badText,
-      QiblaVisualState.idle => Colors.white,
+      QiblaVisualState.idle => QiblaPalette.phoneLabel,
     };
     final base =
-        TextStyle(fontSize: size, height: 1.8, color: QiblaPalette.labelLight);
+        TextStyle(fontSize: size, height: 1.8, color: QiblaPalette.phoneLabel);
     final bold = base.copyWith(fontWeight: FontWeight.w700);
 
     return Container(

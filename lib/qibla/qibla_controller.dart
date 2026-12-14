@@ -39,6 +39,9 @@ class QiblaController extends ChangeNotifier {
   bool _flat = true;
   bool _vibrationEnabled = true;
   bool _calibrationLow = false;
+  bool _fieldWarning = false;
+  double _fieldEma = 0; // µT, yumuşatılmış alan şiddeti
+  double _fieldBadSince = -1; // ms
   bool _retry = false;
   bool _warn = false; // kalıcı uyarı varsa durum metni silinmez
   bool _paused = false;
@@ -48,6 +51,7 @@ class QiblaController extends ChangeNotifier {
 
   StreamSubscription<CompassEvent>? _compassSub;
   StreamSubscription<AccelerometerEvent>? _accelSub;
+  StreamSubscription<MagnetometerEvent>? _magSub;
   Timer? _sensorTimer;
 
   // Kare başına hesaplanan değerler
@@ -79,6 +83,9 @@ class QiblaController extends ChangeNotifier {
   double get popScale => _popScale;
   bool get aligned => _aligned;
   bool get calibrationLow => _calibrationLow;
+
+  /// Yakında güçlü mıknatıs/metal var (alan şiddeti normal 25–65 µT dışında).
+  bool get fieldWarning => _fieldWarning;
   bool get vibrationEnabled => _vibrationEnabled;
   bool get retry => _retry;
   String get status => _status;
@@ -215,6 +222,14 @@ class QiblaController extends ChangeNotifier {
     } catch (_) {
       // ivmeölçer yoksa yatay varsayılır
     }
+
+    // Manyetik alan şiddeti: yalnızca uyarı için (yön hesabını etkilemez).
+    _magSub?.cancel();
+    try {
+      _magSub = magnetometerEventStream(
+        samplingPeriod: SensorInterval.uiInterval,
+      ).listen(_onMag, onError: (_) {});
+    } catch (_) {}
   }
 
   void _cancelSensors() {
@@ -222,6 +237,8 @@ class QiblaController extends ChangeNotifier {
     _compassSub = null;
     _accelSub?.cancel();
     _accelSub = null;
+    _magSub?.cancel();
+    _magSub = null;
     _sensorTimer?.cancel();
     _sensorTimer = null;
   }
@@ -272,6 +289,26 @@ class QiblaController extends ChangeNotifier {
       _flat = false;
     } else if (!_flat && zUp > QiblaConfig.flatEnter) {
       _flat = true;
+    }
+  }
+
+  void _onMag(MagnetometerEvent e) {
+    final m = math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z);
+    if (m <= 0 || m.isNaN) return;
+    _fieldEma = _fieldEma == 0 ? m : _fieldEma * 0.9 + m * 0.1;
+    final now = _clock.elapsedMicroseconds / 1000.0;
+    final bad = _fieldEma < 18 || _fieldEma > 75;
+    var warn = _fieldWarning;
+    if (bad) {
+      if (_fieldBadSince < 0) _fieldBadSince = now;
+      if (now - _fieldBadSince > 1500) warn = true; // 1,5 sn sürerse uyar
+    } else {
+      _fieldBadSince = -1;
+      if (_fieldEma > 22 && _fieldEma < 70) warn = false; // histerezis
+    }
+    if (warn != _fieldWarning) {
+      _fieldWarning = warn;
+      notifyListeners();
     }
   }
 
