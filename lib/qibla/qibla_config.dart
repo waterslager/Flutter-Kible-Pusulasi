@@ -9,9 +9,11 @@ class QiblaConfig {
   static const double dwellMs = 120; // ms — titreşimden önce yönde kalma süresi
   static const double buzzCooldownMs = 1200; // ms — iki uyarı arası en az süre
   static const int buzzMs = 70; // ms — tek, çok kısa "tık"
-  static const double smoothMin = 0.07; // yavaş harekette çok yumuşak
-  static const double smoothMax = 0.55; // hızlı dönüşte hızlı takip
-  static const double smoothRange = 40; // ° — bu farkta smoothMax'a ulaşır
+  // Zamana dayalı yumuşatma (sensör hızından bağımsız): küçük hareketlerde yavaş/sakin,
+  // büyük dönüşlerde hızlı takip. Daha duyarlı için sayıları küçültün.
+  static const double tauSlowMs = 320; // ms — durağan/yavaş harekette
+  static const double tauFastMs = 35; // ms — hızlı dönüşte
+  static const double smoothRange = 40; // ° — bu farkta tauFast'a ulaşır
   static const double popPeriodMs = 2600; // ms — Kâbe halkasının ileri-geri turu
   static const double popAmount = 0.065; // ±%6,5
   static const double sensorTimeoutMs = 5000;

@@ -6,30 +6,21 @@ import 'kaaba_glyph.dart';
 import 'qibla_config.dart';
 import 'qibla_controller.dart';
 
-/// Pusula kadranı. Orijinal SVG ile aynı koordinat sistemi (viewBox -165..165).
-class QiblaCompassPainter extends CustomPainter {
-  QiblaCompassPainter(this.c)
-      : super(repaint: Listenable.merge([c, KaabaGlyph.instance])) {
-    KaabaGlyph.ensureLoaded();
-  }
+/// SVG ile aynı koordinat sistemi (viewBox -165..165): çizimi merkeze alıp ölçekler.
+void _applyViewBox(Canvas canvas, Size size) {
+  canvas.translate(size.width / 2, size.height / 2);
+  canvas.scale(size.shortestSide / 330);
+}
 
-  final QiblaController c;
-
-  static const double _letterR = 126;
-  static const double _badgeY = -123;
+/// Hareketsiz kısım: gölge + kadran + halka. RepaintBoundary içinde BİR KEZ çizilir,
+/// sonraki karelerde yeniden boyanmaz (bulanık gölge en pahalı parçadır).
+class QiblaFacePainter extends CustomPainter {
+  const QiblaFacePainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.scale(size.shortestSide / 330);
+    _applyViewBox(canvas, size);
 
-    final st = c.visualState;
-    final main = QiblaPalette.main(st);
-    final soft = QiblaPalette.soft(st);
-    final reading = c.hasReading;
-    final u = reading ? c.northAngle : 0.0;
-
-    // Gölge + kadran
     canvas.drawCircle(
       Offset.zero,
       155,
@@ -37,14 +28,13 @@ class QiblaCompassPainter extends CustomPainter {
         ..color = const Color(0x8C000000)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
     );
-    final face = Rect.fromCircle(center: Offset.zero, radius: 155);
     canvas.drawCircle(
       Offset.zero,
       155,
       Paint()
         ..shader = const RadialGradient(
           colors: [Color(0xFF263D32), Color(0xFF14251E)],
-        ).createShader(face),
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 155)),
     );
     canvas.drawCircle(
       Offset.zero,
@@ -54,6 +44,36 @@ class QiblaCompassPainter extends CustomPainter {
         ..strokeWidth = 5
         ..color = const Color(0xFF789184),
     );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+/// Hareketli kısım: harfler, iğne, Kâbe rozeti, merkez.
+class QiblaCompassPainter extends CustomPainter {
+  QiblaCompassPainter(this.c)
+      : super(repaint: Listenable.merge([c.repaint, KaabaGlyph.instance])) {
+    KaabaGlyph.ensureLoaded();
+  }
+
+  final QiblaController c;
+
+  static const double _letterR = 126;
+  static const double _badgeY = -123;
+
+  // Harf düzenleri bir kez hesaplanır (renk değişince yenisi eklenir).
+  static final Map<String, TextPainter> _textCache = {};
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _applyViewBox(canvas, size);
+
+    final st = c.visualState;
+    final main = QiblaPalette.main(st);
+    final soft = QiblaPalette.soft(st);
+    final reading = c.hasReading;
+    final u = reading ? c.northAngle : 0.0;
 
     // Harfler: telefonla ters yönde döner ama hep dik durur.
     const letters = [('N', 0.0), ('E', 90.0), ('S', 180.0), ('W', 270.0)];
@@ -160,21 +180,24 @@ class QiblaCompassPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _text(Canvas canvas, String t, Offset center, double size, Color color,
-) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: t,
-        style: TextStyle(
-          fontSize: size,
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontFamily: QiblaConfig.fontFamily,
-          height: 1,
+  void _text(Canvas canvas, String t, Offset center, double size, Color color) {
+    final key = '$t|$size|${color.toARGB32()}';
+    final tp = _textCache.putIfAbsent(
+      key,
+      () => TextPainter(
+        text: TextSpan(
+          text: t,
+          style: TextStyle(
+            fontSize: size,
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontFamily: QiblaConfig.fontFamily,
+            height: 1,
+          ),
         ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+        textDirection: TextDirection.ltr,
+      )..layout(),
+    );
     tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
   }
 

@@ -5,9 +5,12 @@ import 'package:vibration/vibration.dart';
 class QiblaHaptics {
   QiblaHaptics._();
 
+  static bool? _hasVibrator; // her titreşimde kanala sormamak için önbellek
+
   static Future<void> vibrate(int ms) async {
     try {
-      if (await Vibration.hasVibrator() == true) {
+      _hasVibrator ??= await Vibration.hasVibrator() == true;
+      if (_hasVibrator == true) {
         await Vibration.vibrate(duration: ms);
         return;
       }

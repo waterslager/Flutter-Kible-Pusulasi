@@ -28,6 +28,10 @@ class QiblaController extends ChangeNotifier {
 
   final QiblaLocationProvider _locationProvider;
   final HeadingFilter _filter = HeadingFilter();
+  final Stopwatch _clock = Stopwatch()..start();
+
+  /// Pusula çizimi her karede buna bakar; metin/arayüz ise yalnızca değer değişince yenilenir.
+  final ValueNotifier<int> repaint = ValueNotifier<int>(0);
 
   QiblaPhase _phase = QiblaPhase.idle;
   double? _qibla;
@@ -59,6 +63,11 @@ class QiblaController extends ChangeNotifier {
   bool _buzzedThisEntry = false;
   double _lastBuzz = -1e9;
 
+  // Arayüzde en son gösterilen değerler (gereksiz yeniden çizimi önler)
+  int _uiTenth = -1;
+  int _uiDiff = -1;
+  bool _uiRight = false;
+
   // ---- Arayüzün okuduğu değerler ----
   QiblaPhase get phase => _phase;
   double? get qibla => _qibla;
@@ -83,6 +92,7 @@ class QiblaController extends ChangeNotifier {
   void notifyListeners() {
     if (_disposed) return;
     super.notifyListeners();
+    repaint.value++;
   }
 
   // ---- Tercihler ----
@@ -216,12 +226,16 @@ class QiblaController extends ChangeNotifier {
     _sensorTimer = null;
   }
 
-  void stop() {
+  void stop({bool notify = true}) {
     _cancelSensors();
     _enableWakelock(false);
+    _filter.reset(); // bayat okuma ekranda kalmasın
+    _aligned = false;
+    _popLevel = 0;
+    _popScale = 1;
     _phase = QiblaPhase.idle;
     _paused = false;
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   /// Uygulama arka plana gidince pil için sensörleri bırak.
@@ -274,7 +288,7 @@ class QiblaController extends ChangeNotifier {
       notifyListeners();
     }
 
-    final first = _filter.feed(QiblaMath.norm360(raw));
+    final first = _filter.feed(QiblaMath.norm360(raw), _clock.elapsedMicroseconds / 1000.0);
     if (first) {
       _sensorTimer?.cancel();
       _sensorTimer = null;
@@ -288,14 +302,16 @@ class QiblaController extends ChangeNotifier {
     _qibla = QiblaMath.bearing(lat, lon);
     _phase = QiblaPhase.running;
     _setStatus('');
-    _filter.feed(100);
+    _filter.feed(100, _clock.elapsedMicroseconds / 1000.0);
     notifyListeners();
   }
 
-  void demoFeed(double heading) => _filter.feed(heading);
+  void demoFeed(double heading) =>
+      _filter.feed(heading, _clock.elapsedMicroseconds / 1000.0);
 
   // ---- Kare başına (Ticker'dan çağrılır) ----
   void tick(double nowMs) {
+    if (_disposed) return;
     final s = _filter.value;
     final q = _qibla;
     if (s == null || q == null) return;
@@ -327,7 +343,21 @@ class QiblaController extends ChangeNotifier {
     final ph = (nowMs - _popPhase0) / QiblaConfig.popPeriodMs * math.pi * 2;
     _popScale = 1 + QiblaConfig.popAmount * _popLevel * math.sin(ph);
 
-    notifyListeners();
+    // Kadran her karede çizilir; metinler yalnızca görünen değer değişince.
+    final tenth = (_heading * 10).round();
+    final diffInt = abs.round();
+    final right = _diff > 0;
+    if (tenth != _uiTenth ||
+        diffInt != _uiDiff ||
+        right != _uiRight ||
+        was != _aligned) {
+      _uiTenth = tenth;
+      _uiDiff = diffInt;
+      _uiRight = right;
+      notifyListeners(); // arayüz + kadran
+    } else {
+      repaint.value++; // yalnızca kadran
+    }
   }
 
   void _alertUser(double nowMs) {
@@ -341,6 +371,7 @@ class QiblaController extends ChangeNotifier {
     _disposed = true;
     _cancelSensors();
     _enableWakelock(false);
+    repaint.dispose();
     super.dispose();
   }
 }

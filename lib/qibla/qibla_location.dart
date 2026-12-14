@@ -33,6 +33,15 @@ Future<QiblaLocation> geolocatorLocationProvider() async {
     throw const QiblaException('Konum izni reddedildi. Uygulama ayarlarından izin verin.');
   }
 
+  // Kıble açısı birkaç km'de neredeyse değişmez: taze bir son bilinen konum varsa beklemeden kullan.
+  try {
+    final last = await Geolocator.getLastKnownPosition();
+    if (last != null &&
+        DateTime.now().difference(last.timestamp).inHours < 6) {
+      return QiblaLocation(last.latitude, last.longitude, last.altitude);
+    }
+  } catch (_) {}
+
   Position? pos;
   try {
     pos = await Geolocator.getCurrentPosition(

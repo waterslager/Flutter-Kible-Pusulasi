@@ -82,7 +82,7 @@ class _QiblaPageState extends State<QiblaPage>
     if (_ownsCtrl) {
       _ctrl.dispose();
     } else {
-      _ctrl.stop();
+      _ctrl.stop(notify: false);
     }
     super.dispose();
   }
@@ -134,7 +134,16 @@ class _QiblaPageState extends State<QiblaPage>
                         constraints: const BoxConstraints(maxWidth: 330),
                         child: AspectRatio(
                           aspectRatio: 1,
-                          child: CustomPaint(painter: _painter),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              // Hareketsiz kadran: bir kez çizilir, kare kare yenilenmez.
+                              const RepaintBoundary(
+                                child: CustomPaint(painter: QiblaFacePainter()),
+                              ),
+                              CustomPaint(painter: _painter),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 20),
