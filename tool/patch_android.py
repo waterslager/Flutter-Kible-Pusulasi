@@ -27,7 +27,7 @@ print("Android projesi uyarlandı.")
 res = root / "android/app/src/main/res"
 (res / "values").mkdir(parents=True, exist_ok=True)
 (res / "values/colors.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="kible_bg">#101C18</color>\n</resources>\n',
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="kible_bg">#070F1D</color>\n</resources>\n',
     encoding="utf-8")
 extra = (
     '        <item name="android:navigationBarColor">@color/kible_bg</item>\n'
